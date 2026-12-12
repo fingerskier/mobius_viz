@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Möbius Polygon Visualizer — 3D Generalized Möbius Strips</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport" aria-label="3D Möbius strip visualization"></div>
+
+  <!-- Top-left title & topology summary bar -->
+  <header class="hud-header">
+    <div class="title-block">
+      <h1>Möbius Polygon Visualizer</h1>
+      <p class="subtitle">Generalized twisted <em>n</em>-gon strips in 3D</p>
+    </div>
+    <div class="topology-pills" id="topology-pills">
+      <div class="pill">
+        <span class="pill-label">Continuous Surfaces</span>
+        <span class="pill-value" id="stat-faces">1</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">Slice Sides</span>
+        <span class="pill-value" id="stat-sides">4</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">Laps / Surface</span>
+        <span class="pill-value" id="stat-laps">4</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">Twist / Loop</span>
+        <span class="pill-value" id="stat-twist">+90°</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">Coord (S, s, v)</span>
+        <span class="pill-value" id="stat-coord">S1 · 0.00 · 0.00</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toggle button for mobile / compact view -->
+  <button id="toggle-panel-btn" class="panel-toggle" type="button" aria-label="Toggle controls">
+    Controls
+  </button>
+
+  <!-- Right-side floating control panel -->
+  <aside class="control-panel" id="control-panel">
+    <section class="panel-section">
+      <h2>Presets</h2>
+      <div class="preset-grid" id="preset-grid">
+        <button type="button" class="preset-btn" data-n="2" data-k="1">Classic Möbius</button>
+        <button type="button" class="preset-btn" data-n="3" data-k="1">Tri 1-Click</button>
+        <button type="button" class="preset-btn active" data-n="4" data-k="1">Square 1-Click</button>
+        <button type="button" class="preset-btn" data-n="4" data-k="2">Square 2-Click</button>
+        <button type="button" class="preset-btn" data-n="6" data-k="1">Hex 1-Click</button>
+        <button type="button" class="preset-btn" data-n="6" data-k="2">Hex 2-Click</button>
+        <button type="button" class="preset-btn" data-n="6" data-k="3">Hex 3-Click</button>
+        <button type="button" class="preset-btn" data-n="4" data-k="0">Untwisted</button>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2>Cross-Section &amp; Twist</h2>
+
+      <div class="control-row">
+        <div class="control-label">
+          <label for="input-n">Sides (<em>n</em>)</label>
+          <span class="value-badge" id="val-n">4 — Square</span>
+        </div>
+        <input id="input-n" type="range" min="2" max="12" step="1" value="4" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <label for="input-k">Twist Clicks (<em>k</em>)</label>
+          <span class="value-badge" id="val-k">+1 click (+90°)</span>
+        </div>
+        <div class="stepper-row">
+          <button type="button" class="step-btn" id="btn-k-dec" aria-label="Decrease twist">−</button>
+          <input id="input-k" type="range" min="-12" max="12" step="1" value="1" />
+          <button type="button" class="step-btn" id="btn-k-inc" aria-label="Increase twist">+</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <label for="input-radius">Cross-Section Size</label>
+          <span class="value-badge" id="val-radius">0.68</span>
+        </div>
+        <input id="input-radius" type="range" min="0.28" max="1.15" step="0.02" value="0.68" />
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2>Coloring &amp; Inspection</h2>
+
+      <div class="segmented" role="group" aria-label="Face coloring mode">
+        <button type="button" class="seg-btn active" data-color-mode="orbit">Continuous Surface</button>
+        <button type="button" class="seg-btn" data-color-mode="side">Slice Side (Cut)</button>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <label for="input-opacity">Surface Opacity</label>
+          <span class="value-badge" id="val-opacity">100%</span>
+        </div>
+        <input id="input-opacity" type="range" min="0.18" max="1" step="0.02" value="1" />
+      </div>
+
+      <div class="toggle-grid">
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-seam" checked />
+          <span>Seam Ring</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-wireframe" />
+          <span>Wireframe</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-full-path" />
+          <span>Full Path</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-autorotate" />
+          <span>Auto-Rotate</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <div class="section-header-row">
+        <h2>Surface Coordinates</h2>
+        <span class="hint">Click 3D to place</span>
+      </div>
+
+      <div class="coord-grid">
+        <label class="coord-field">
+          <span>Surface (<em>S</em>)</span>
+          <select id="input-surface"></select>
+        </label>
+        <label class="coord-field">
+          <span>Along (<em>s</em>, laps)</span>
+          <input id="input-s" type="number" min="0" max="4" step="0.05" value="0.00" />
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <label for="input-v">Edge Offset (<em>v</em>)</label>
+          <div class="coord-v-actions">
+            <span class="value-badge" id="val-v">0.00 (center)</span>
+            <button type="button" class="mini-btn" id="btn-v-center" title="Center between edges">0</button>
+          </div>
+        </div>
+        <input id="input-v" type="range" min="-1" max="1" step="0.02" value="0" />
+        <div class="edge-ticks">
+          <span>−1 (edge)</span>
+          <span>0 (center)</span>
+          <span>+1 (edge)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel-section diagram-section">
+      <div class="section-header-row">
+        <h2>Cross-Section Slice</h2>
+        <span class="hint">Click a side</span>
+      </div>
+      <canvas id="diagram-canvas" width="220" height="175"></canvas>
+      <div class="orbit-summary" id="orbit-summary"></div>
+    </section>
+  </aside>
+
+  <!-- Bottom surface tracer transport bar -->
+  <footer class="tracer-bar">
+    <button type="button" id="btn-play" class="icon-btn primary" title="Play / Pause tracer (Space)">
+      Pause
+    </button>
+    <button type="button" id="btn-reset" class="icon-btn" title="Reset tracer to seam">
+      Reset
+    </button>
+
+    <div class="scrubber-wrap">
+      <div class="scrubber-meta">
+        <span id="tracer-lap-label">Lap 1 / 4</span>
+        <span id="tracer-pct-label">0%</span>
+      </div>
+      <input id="input-progress" type="range" min="0" max="1" step="0.001" value="0" />
+    </div>
+
+    <div class="speed-wrap">
+      <label for="input-speed">Speed</label>
+      <input id="input-speed" type="range" min="0.2" max="3" step="0.1" value="1" />
+    </div>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
